@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Voting Results</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: url('https://t3.ftcdn.net/jpg/13/44/38/38/360_F_1344383851_N86PaPcw67tt6ZDC6jCxmqerbom0NgzQ.jpg') no-repeat center center fixed;
+      background-size: cover;
+      padding: 60px 20px;
+      text-align: center;
+      position: relative;
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 0;
+    }
+
+    h1 {
+      color: white;
+      z-index: 1;
+      position: relative;
+      text-shadow: 1px 1px 5px rgba(0,0,0,0.7);
+    }
+
+    table {
+      width: 80%;
+      margin: 20px auto;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      position: relative;
+      z-index: 1;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    th {
+      background-color: #3498db;
+      color: white;
+    }
+
+    .back-button {
+      margin-top: 30px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .back-button button {
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: bold;
+      background-color: #3498db;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .back-button button:hover {
+      background-color: #2980b9;
+    }
+  </style>
+</head>
+<body>
+  <h1>Voting Results</h1>
+
+  <table id="resultsTable">
+    <thead>
+      <tr>
+        <th>Candidate</th>
+        <th>Votes</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="back-button">
+    <button onclick="goHome()">⬅ Back to Home</button>
+  </div>
+
+  <script>
+    async function loadResults() {
+      try {
+        const response = await fetch('http://localhost:5000/api/results');
+        const data = await response.json();
+
+        const tableBody = document.querySelector('#resultsTable tbody');
+        tableBody.innerHTML = '';
+
+        data.forEach(row => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${row.candidateName}</td>
+            <td>${row.voteCount}</td>
+          `;
+          tableBody.appendChild(tr);
+        });
+      } catch (err) {
+        alert('Failed to load voting results.');
+        console.error(err);
+      }
+    }
+
+    function goHome() {
+      window.location.href = 'index.html';
+    }
+
+    loadResults();
+  </script>
+</body>
+</html>

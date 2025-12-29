@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Vote</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: url('https://erepublic.brightspotcdn.com/dims4/default/2f3410f/2147483647/strip/true/crop/936x488+0+67/resize/840x438!/quality/90/?url=http%3A%2F%2Ferepublic-brightspot.s3.us-west-2.amazonaws.com%2F0e%2F93%2F1d877421d208e99993b260ab3382%2Fdigital-voting-shutterstock-753157075.jpg') no-repeat center center fixed;
+      background-size: cover;
+      text-align: center;
+      padding: 60px 20px;
+      position: relative;
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 0;
+    }
+
+    h2 {
+      color: white;
+      z-index: 1;
+      position: relative;
+      margin-bottom: 20px;
+      text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.7);
+    }
+
+    form {
+      display: inline-block;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      max-width: 400px;
+      width: 100%;
+      margin-bottom: 30px;
+      position: relative;
+      z-index: 1;
+    }
+
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background-color: #e67e22;
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #d35400;
+    }
+
+    .message {
+      margin-top: 20px;
+      font-weight: bold;
+      position: relative;
+      z-index: 1;
+    }
+
+    .candidates {
+      margin: 20px auto;
+      text-align: left;
+      max-width: 400px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      position: relative;
+      z-index: 1;
+    }
+
+    .candidates h3 {
+      margin-bottom: 10px;
+    }
+
+    .candidates ul {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .candidates li {
+      padding: 8px 0;
+      border-bottom: 1px solid #ddd;
+    }
+  </style>
+</head>
+<body>
+  <h2>Cast Your Vote</h2>
+
+  <div class="candidates">
+    <h3>Available Candidates</h3>
+    <ul id="candidateList">
+      <li>Loading...</li>
+    </ul>
+  </div>
+
+  <form id="voteForm">
+    <input type="number" name="voterId" placeholder="Your Voter ID" required />
+    <input type="number" name="candidateId" placeholder="Candidate ID (from above)" required />
+    <button type="submit">Submit Vote</button>
+  </form>
+
+  <div class="message" id="message"></div>
+
+  <script>
+    const form = document.getElementById('voteForm');
+    const message = document.getElementById('message');
+    const candidateList = document.getElementById('candidateList');
+
+    // Get voter info from localStorage
+    const voterInfo = JSON.parse(localStorage.getItem('voter') || '{}');
+    
+    // Set voter ID in the form if available
+    if (voterInfo && voterInfo.id) {
+      const voterIdInput = form.querySelector('input[name="voterId"]');
+      voterIdInput.value = voterInfo.id;
+      voterIdInput.readOnly = true; // Make it read-only since it's auto-filled
+    } else {
+      // Redirect to login if no voter info found
+      window.location.href = 'login.html';
+    }
+
+    // Load candidates from backend
+    async function loadCandidates() {
+      try {
+        const res = await fetch('http://localhost:5000/api/candidates');
+        const candidates = await res.json();
+
+        candidateList.innerHTML = '';
+        candidates.forEach(c => {
+          const li = document.createElement('li');
+          li.textContent = `ID: ${c.id} - ${c.name}`;
+          candidateList.appendChild(li);
+        });
+      } catch (err) {
+        candidateList.innerHTML = '<li>❌ Failed to load candidates</li>';
+      }
+    }
+
+    loadCandidates();
+
+    // Vote form submit
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData(form);
+      const data = {
+        voterId: formData.get('voterId'),
+        candidateId: formData.get('candidateId')
+      };
+
+      try {
+        const response = await fetch('http://localhost:5000/api/vote', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+        });
+
+        const text = await response.text();
+
+        if (response.ok) {
+          message.textContent = '✅ Your vote has been cast! Redirecting to results...';
+          message.style.color = 'lightgreen';
+          setTimeout(() => {
+            window.location.href = 'results.html';
+          }, 2000);
+        } else {
+          message.textContent = `❌ ${text}`;
+          message.style.color = 'red';
+        }
+      } catch (err) {
+        message.textContent = '❌ Failed to connect to the server.';
+        message.style.color = 'red';
+      }
+    });
+  </script>
+</body>
+</html>
